@@ -7,6 +7,8 @@ package com.gpudev.accelerator.settings
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
+import com.intellij.ui.TitledSeparator
+import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBTextField
 import com.intellij.util.ui.FormBuilder
 import javax.swing.JComponent
@@ -23,6 +25,9 @@ class GPUDevSettingsConfigurable : Configurable {
     private val archField = JBTextField()
     private val flagsField = JBTextField()
     private val timeoutSpinner = JSpinner(SpinnerNumberModel(300, 10, 3600, 10))
+    private val clangdEnabledBox = JBCheckBox("Use clangd for CUDA code insight (go to declaration, find usages)")
+    private val clangdField = TextFieldWithBrowseButton()
+    private val clangdArgsField = JBTextField()
 
     override fun getDisplayName(): String = "GPU Dev Accelerator"
 
@@ -31,6 +36,9 @@ class GPUDevSettingsConfigurable : Configurable {
         nvccField.addBrowseFolderListener("Select nvcc Executable", null, null, descriptor)
         sanitizerField.addBrowseFolderListener("Select compute-sanitizer Executable", null, null, descriptor)
         ncuField.addBrowseFolderListener("Select Nsight Compute (ncu) Executable", null, null, descriptor)
+        clangdField.addBrowseFolderListener("Select clangd Executable", null, null, descriptor)
+        clangdArgsField.toolTipText = "Extra clangd arguments, e.g. --compile-commands-dir=build " +
+            "(changes apply after reopening the project or restarting the server)"
 
         archField.toolTipText = "e.g. sm_86 — passed as -arch=<value>; empty = nvcc default"
         flagsField.toolTipText = "Extra flags appended to every nvcc invocation, e.g. -O3 --use_fast_math"
@@ -42,6 +50,10 @@ class GPUDevSettingsConfigurable : Configurable {
             .addLabeledComponent("compute-sanitizer path:", sanitizerField)
             .addLabeledComponent("Nsight Compute (ncu) path:", ncuField)
             .addLabeledComponent("Tool timeout (seconds):", timeoutSpinner)
+            .addComponent(TitledSeparator("Code Insight (clangd)"))
+            .addComponent(clangdEnabledBox)
+            .addLabeledComponent("clangd path (empty = PATH):", clangdField)
+            .addLabeledComponent("Extra clangd arguments:", clangdArgsField)
             .addComponentFillVertically(JPanel(), 0)
             .panel
         reset()
@@ -55,7 +67,10 @@ class GPUDevSettingsConfigurable : Configurable {
             flagsField.text != s.extraNvccFlags ||
             sanitizerField.text != s.sanitizerPath ||
             ncuField.text != s.ncuPath ||
-            (timeoutSpinner.value as Int) != s.toolTimeoutSeconds
+            (timeoutSpinner.value as Int) != s.toolTimeoutSeconds ||
+            clangdEnabledBox.isSelected != s.clangdEnabled ||
+            clangdField.text != s.clangdPath ||
+            clangdArgsField.text != s.clangdArgs
     }
 
     override fun apply() {
@@ -66,6 +81,9 @@ class GPUDevSettingsConfigurable : Configurable {
         s.sanitizerPath = sanitizerField.text.trim()
         s.ncuPath = ncuField.text.trim()
         s.toolTimeoutSeconds = timeoutSpinner.value as Int
+        s.clangdEnabled = clangdEnabledBox.isSelected
+        s.clangdPath = clangdField.text.trim()
+        s.clangdArgs = clangdArgsField.text.trim()
     }
 
     override fun reset() {
@@ -76,6 +94,9 @@ class GPUDevSettingsConfigurable : Configurable {
         sanitizerField.text = s.sanitizerPath
         ncuField.text = s.ncuPath
         timeoutSpinner.value = s.toolTimeoutSeconds
+        clangdEnabledBox.isSelected = s.clangdEnabled
+        clangdField.text = s.clangdPath
+        clangdArgsField.text = s.clangdArgs
     }
 
     override fun disposeUIResources() {

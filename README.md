@@ -14,6 +14,8 @@ deterministic static analysis — no mock data.
 
 ### Language support (.cu, .cuh, .metal, .cl)
 - Syntax highlighting for CUDA C/C++, Metal Shading Language, OpenCL C
+- **CUDA code insight via clangd** — go to declaration (Ctrl+B / Ctrl+Click), find usages, hover and
+  real compiler diagnostics for `.cu`/`.cuh`, including navigation into CUDA headers (see below)
 - Code completion with API signatures for 100+ builtins (runtime API, atomics, warp/simd primitives, barriers)
 - Quick documentation (Ctrl+Q) for kernel qualifiers and builtins
 - Line/block commenting (Ctrl+/), brace matching
@@ -37,7 +39,8 @@ deterministic static analysis — no mock data.
 
 ## Requirements
 
-- Any IntelliJ-based IDE 2023.2 or newer (build 232+)
+- Any IntelliJ-based IDE 2025.3 or newer (build 253+), e.g. IntelliJ IDEA, PyCharm, CLion, WebStorm
+- [clangd](https://clangd.llvm.org/installation) for CUDA code insight (`apt install clangd`, `brew install llvm`, …)
 - NVIDIA CUDA Toolkit for compile/profile/sanitize features (`nvcc`, `compute-sanitizer`, `ncu` on PATH,
   or set paths in **Settings | Tools | GPU Dev Accelerator**)
 - macOS for Apple GPU detection
@@ -49,6 +52,28 @@ deterministic static analysis — no mock data.
 3. `Ctrl+Alt+C` to compile; errors are clickable in the **GPU Dev** tool window.
 4. **GPU Dev | Occupancy Calculator** to size your blocks before profiling.
 
+## CUDA code insight (clangd)
+
+When a `.cu`/`.cuh` file is opened the plugin starts clangd (from PATH, or the path set in
+**Settings | Tools | GPU Dev Accelerator**) through the IDE's built-in LSP client.
+
+- **Best results:** give clangd a `compile_commands.json` with your real flags, e.g.
+  `cmake -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` or `bear -- make`. clangd looks for it in the source
+  directory's parents and their `build/` folders; use `--compile-commands-dir=<dir>` in *Extra clangd
+  arguments* otherwise.
+- **No compile database:** the plugin passes fallback flags (`-xcuda --cuda-path=<detected toolkit>`
+  plus the configured `-arch`), so single files and CUDA headers resolve out of the box.
+- **nvcc-only flags** in a compile database (`--expt-relaxed-constexpr`, `-rdc=true`, …) are unknown to
+  clang; strip them in a project `.clangd`:
+  ```yaml
+  CompileFlags:
+    Remove: [--expt-relaxed-constexpr, -rdc=*, --generate-code*, -forward-unknown-to-host-compiler]
+    Add: [--no-cuda-version-check]
+  ```
+- **CUDA 13+ with clang ≤ 20:** clang does not know the toolkit version and reports
+  `use of undeclared identifier cudaConfigureCall` on `kernel<<<…>>>` launches. The fallback flags
+  handle this automatically; with a compile database add `[-Xclang, -target-sdk-version=9.2]` to `Add:`.
+
 ## Development
 
 ```bash
@@ -56,6 +81,13 @@ deterministic static analysis — no mock data.
 ./gradlew runIde        # sandbox IDE
 ./gradlew buildPlugin   # build/distributions/*.zip
 ./gradlew verifyPlugin  # JetBrains Plugin Verifier (also run in CI)
+```
+
+Requires JDK 21. By default the build downloads the minimum supported IDE (2025.3). To develop
+against an IDE you already have installed, create a git-ignored `local.properties`:
+
+```properties
+platformLocalPath=/path/to/pycharm
 ```
 
 ## Support
