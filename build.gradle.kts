@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("java")
     alias(libs.plugins.kotlin.jvm)
@@ -10,6 +12,12 @@ version = providers.gradleProperty("pluginVersion").get()
 
 kotlin {
     jvmToolchain(providers.gradleProperty("javaVersion").get().toInt())
+    compilerOptions {
+        // The IDE supplies the Kotlin stdlib at runtime; 2025.3 (pluginSinceBuild) bundles Kotlin 2.2.
+        // A newer compiler is still needed to read the metadata of newer IDEs (e.g. a local 2026.x).
+        apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2)
+        languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2)
+    }
 }
 
 repositories {
@@ -19,18 +27,33 @@ repositories {
     }
 }
 
+// Optional local IDE for development (local.properties is git-ignored), e.g.
+//   platformLocalPath=/home/me/Application/pycharm
+// CI and release builds leave it unset and compile against platformVersion — the minimum supported
+// IDE — so APIs newer than pluginSinceBuild are caught at compile time.
+val platformLocalPath: String? = providers.gradleProperty("platformLocalPath").orNull
+    ?: file("local.properties").takeIf { it.exists() }?.let { f ->
+        Properties().apply { f.inputStream().use { load(it) } }.getProperty("platformLocalPath")
+    }
+
 dependencies {
     intellijPlatform {
-        create(
-            providers.gradleProperty("platformType"),
-            providers.gradleProperty("platformVersion"),
-        )
+        if (platformLocalPath != null) {
+            local(platformLocalPath)
+        } else {
+            create(
+                providers.gradleProperty("platformType"),
+                providers.gradleProperty("platformVersion"),
+            )
+        }
         pluginVerifier()
         zipSigner()
     }
 
+    testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.api)
     testRuntimeOnly(libs.junit.engine)
+    testRuntimeOnly(libs.junit.launcher) // Gradle 9 no longer provides it
     testImplementation(libs.mockk)
 }
 
@@ -57,9 +80,9 @@ intellijPlatform {
 
     pluginVerification {
         ides {
-            ide("IC", "2023.2.8")
-            ide("IC", "2024.3")
-            ide("IC", "2025.1.3")
+            create("IU", "2025.3")
+            create("PY", "2025.3")
+            create("IU", "2026.3")
         }
     }
 
@@ -81,7 +104,7 @@ tasks {
     }
 
     wrapper {
-        gradleVersion = "8.12"
+        gradleVersion = "9.7.0"
     }
 }
 

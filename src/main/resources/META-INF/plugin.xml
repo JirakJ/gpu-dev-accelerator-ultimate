@@ -13,6 +13,7 @@ Every feature is backed by a real tool integration or deterministic analysis —
 <h3>GPU Language Support</h3>
 <ul>
   <li>Syntax highlighting for CUDA C/C++, Metal Shading Language, and OpenCL C (.cu, .cuh, .metal, .cl)</li>
+  <li>CUDA code insight via clangd: go to declaration, find usages, hover and compiler diagnostics, including CUDA headers</li>
   <li>Code completion with API signatures for 100+ GPU builtins across all three languages</li>
   <li>Quick documentation (Ctrl+Q) for kernel qualifiers, builtins, atomics, and warp primitives</li>
   <li>Line/block commenting (Ctrl+/) and brace matching</li>
@@ -40,7 +41,8 @@ Every feature is backed by a real tool integration or deterministic analysis —
 
 <h3>Requirements</h3>
 <ul>
-  <li>Any IntelliJ-based IDE 2023.2 or newer</li>
+  <li>Any IntelliJ-based IDE 2025.3 or newer (IntelliJ IDEA, PyCharm, …)</li>
+  <li>clangd for CUDA code insight</li>
   <li>NVIDIA CUDA Toolkit for compile/profile/sanitize features</li>
   <li>macOS for Apple GPU detection</li>
 </ul>
@@ -79,6 +81,7 @@ Every feature is backed by a real tool integration or deterministic analysis —
 
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.lang</depends>
+    <depends>com.intellij.modules.lsp</depends>
 
 
     <extensions defaultExtensionNs="com.intellij">
@@ -124,6 +127,9 @@ Every feature is backed by a real tool integration or deterministic analysis —
         <liveTemplateContext contextId="GPUDEV" implementation="com.gpudev.accelerator.templates.GpuTemplateContext"/>
         <defaultLiveTemplates file="/liveTemplates/GPUDev.xml"/>
 
+
+        <!-- clangd (LSP): go to declaration, find usages, hover, diagnostics for CUDA -->
+        <platform.lsp.serverSupportProvider implementation="com.gpudev.accelerator.lsp.ClangdLspServerSupportProvider"/>
 
         <!-- GPU Dev console -->
         <toolWindow id="GPU Dev" anchor="bottom" icon="AllIcons.Toolwindows.ToolWindowRun"

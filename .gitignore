@@ -13,3 +13,6 @@ out/
 
 # Secrets
 .env
+
+# Local development settings (e.g. platformLocalPath)
+local.properties

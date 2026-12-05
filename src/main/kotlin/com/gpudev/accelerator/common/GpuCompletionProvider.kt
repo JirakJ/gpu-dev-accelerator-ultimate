@@ -4,6 +4,7 @@
  */
 package com.gpudev.accelerator.common
 
+import com.gpudev.accelerator.lsp.ClangdLspServerSupportProvider
 import com.intellij.codeInsight.completion.CompletionParameters
 import com.intellij.codeInsight.completion.CompletionProvider
 import com.intellij.codeInsight.completion.CompletionResultSet
@@ -18,6 +19,8 @@ class GpuCompletionProvider(private val languageId: String) : CompletionProvider
         context: ProcessingContext,
         result: CompletionResultSet
     ) {
+        // clangd provides real, context-aware CUDA completion; don't duplicate it with catalog entries.
+        if (languageId == "CUDA" && ClangdLspServerSupportProvider.isRunning(parameters.position.project)) return
         for (entry in GpuApiCatalog.forLanguage(languageId)) {
             result.addElement(
                 LookupElementBuilder.create(entry.name)

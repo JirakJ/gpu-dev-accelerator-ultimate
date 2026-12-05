@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+- CUDA code insight via clangd and the IDE's built-in LSP client: go to declaration, find usages,
+  hover and semantic diagnostics for `.cu`/`.cuh`, including navigation into CUDA toolkit headers.
+  Uses the project's `compile_commands.json` / `.clangd` when present; otherwise falls back to flags
+  derived from the detected CUDA toolkit (CUDA 13+ supported with clang versions that predate it).
+- Settings | Tools | GPU Dev Accelerator: clangd on/off, clangd path, extra clangd arguments.
+
+### Changed
+- Minimum IDE version is now 2025.3 (build 253): the LSP API is available to free users of the
+  unified IntelliJ IDEA and PyCharm distributions from that release on. Community editions are no
+  longer supported.
+- Catalog-based CUDA completion steps aside while clangd is running (clangd completion is context-aware).
+
 ## [2026.9.1] - 2026-11-12
 
 ### Removed
